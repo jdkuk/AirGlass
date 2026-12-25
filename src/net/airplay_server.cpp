@@ -1276,8 +1276,9 @@ void AirPlayServer::PinDone(uint64_t conn) {
     bool hide = false;
     {
         std::lock_guard<std::mutex> lk(pinMu_);
-        if (conn && pinConn_ == conn) {
-            crypto::SecureWipe(pinCode_);
+        // Real iOS senders often close the /pair-pin-start connection before opening a new one for
+        // /pair-setup-pin, so only dismiss on disconnect once TakePin() has consumed the code.
+        if (conn && pinConn_ == conn && pinCode_.empty()) {
             pinConn_ = 0;
             hide = true;
         }
